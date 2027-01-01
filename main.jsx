@@ -15,6 +15,13 @@ const today = new Date().toISOString().slice(0, 10);
 const monthNow = today.slice(0, 7);
 const money = n => `Rs. ${Number(n || 0).toLocaleString('en-PK', { maximumFractionDigits: 0 })}`;
 
+function getWhatsAppReminderUrl(member) {
+  let phone = String(member.phone || '').replace(/\D/g, '');
+  if (phone.startsWith('0')) phone = '92' + phone.slice(1);
+  const msg = `Assalam-o-Alaikum ${member.full_name}, aapki Flex Fit / GYM PRO ${member.membership_type} fee (${money(member.monthly_fee)}) due hai. Baraye meherbani payment clear karwa dein. Shukriya!`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [authMode, setAuthMode] = useState('login');
@@ -192,52 +199,4 @@ function AuthScreen(p) {
 
 function Dashboard(p) {
   const recent = [...p.payments].slice(0, 5);
-  return <><div className="welcome-row"><div><h2>Good work. Let's grow your gym.</h2><p className="muted">Here is what's happening at your gym today.</p></div><span className="status-pill"><span className="live-dot"/> SYSTEM ACTIVE</span></div>
-    <div className="stats-grid">
-      <Stat icon={Users} label="Total members" value={p.members.length} hint={`${p.activeMembers} active members`}/>
-      <Stat icon={Wallet} label="Revenue this month" value={money(p.revenue)} hint="Payments recorded this month"/>
-      <Stat icon={CalendarCheck} label="Today's attendance" value={p.todayAttendance} hint="Members checked in today"/>
-      <Stat icon={Dumbbell} label="Workout plans" value={p.plans.length} hint="Plans created"/>
-    </div>
-    <div className="dashboard-grid"><section className="panel"><div className="panel-heading"><div><h3>Recent payments</h3><p className="muted small">Latest membership payments</p></div><button className="text-btn" onClick={() => p.setSection('payments')}>View all</button></div>
-      {recent.length ? <div className="table-wrap"><table><thead><tr><th>MEMBER</th><th>DATE</th><th>AMOUNT</th></tr></thead><tbody>{recent.map(x => <tr key={x.id}><td>{p.memberName(x.member_id)}</td><td>{x.paid_on}</td><td className="amount">{money(x.amount)}</td></tr>)}</tbody></table></div> : <Empty icon={Wallet} text="No payments recorded yet."/>}</section>
-      <section className="panel quick-panel"><div className="panel-heading"><div><h3>Quick actions</h3><p className="muted small">Manage your daily operations</p></div></div><button className="quick-action" onClick={() => p.setSection('members')}><span><Users/></span><div><b>Manage members</b><small>Add or update gym members</small></div><span className="arrow">↗</span></button><button className="quick-action" onClick={() => p.setSection('attendance')}><span><CalendarCheck/></span><div><b>Mark attendance</b><small>Record today's check-ins</small></div><span className="arrow">↗</span></button><button className="quick-action" onClick={() => p.setSection('workouts')}><span><Dumbbell/></span><div><b>Create workout plan</b><small>Assign training programs</small></div><span className="arrow">↗</span></button></section></div>
-  </>;
-}
-
-function Stat({ icon: Icon, label, value, hint }) { return <div className="stat-card"><div className="stat-top"><span>{label}</span><span className="stat-icon"><Icon size={19}/></span></div><div className="stat-value">{value}</div><div className="stat-hint"><TrendingUp size={13}/>{hint}</div></div>; }
-function Empty({ icon: Icon, text }) { return <div className="empty"><Icon size={25}/><p>{text}</p></div>; }
-
-function MembersView(p) {
-  return <><div className="section-toolbar"><div><h2>Member directory</h2><p className="muted">Manage your gym's membership records.</p></div><button className="primary-btn" onClick={() => { p.setEditing(null); p.setMemberForm({ full_name:'', phone:'', email:'', membership_type:'Monthly', monthly_fee:'', joined_on:today, status:'Active' }); p.setMemberModal(true); }}><Plus size={17}/> Add member</button></div>
-    <div className="panel"><div className="search-wrap"><Search size={17}/><input value={p.search} onChange={e => p.setSearch(e.target.value)} placeholder="Search by name, phone or email…"/></div>
-      {p.filteredMembers.length ? <div className="table-wrap"><table><thead><tr><th>MEMBER</th><th>PHONE</th><th>PLAN</th><th>MONTHLY FEE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{p.filteredMembers.map(m => <tr key={m.id}><td><div className="member-cell"><span className="member-avatar">{m.full_name[0]?.toUpperCase()}</span><b>{m.full_name}</b></div></td><td>{m.phone || '—'}</td><td>{m.membership_type}</td><td className="amount">{money(m.monthly_fee)}</td><td><span className={`tag ${m.status === 'Active' ? 'green' : 'grey'}`}>{m.status}</span></td><td><div className="action-group"><button className="icon-btn" title="Edit" onClick={() => p.openEdit(m)}><Pencil size={16}/></button><button className="icon-btn danger" title="Delete" onClick={() => p.deleteMember(m)}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table></div> : <Empty icon={Users} text="No members found. Add your first gym member."/>}
-    </div></>;
-}
-
-function MemberModal(p) {
-  const set = (key, value) => p.setMemberForm(old => ({ ...old, [key]: value }));
-  return <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && p.close()}><form className="modal" onSubmit={p.saveMember}><div className="modal-head"><div><h2>{p.editing ? 'Edit member' : 'Add new member'}</h2><p className="muted small">Enter the member's information below.</p></div><button type="button" className="icon-btn" onClick={p.close}><X/></button></div>
-    <div className="form-grid"><label className="wide">Full name<input required value={p.memberForm.full_name} onChange={e => set('full_name', e.target.value)} placeholder="Member name"/></label><label>Phone<input value={p.memberForm.phone} onChange={e => set('phone', e.target.value)} placeholder="+92…"/></label><label>Email<input type="email" value={p.memberForm.email} onChange={e => set('email', e.target.value)} placeholder="Optional"/></label><label>Membership type<select value={p.memberForm.membership_type} onChange={e => set('membership_type', e.target.value)}><option>Monthly</option><option>Quarterly</option><option>Yearly</option><option>Daily</option></select></label><label>Monthly fee (Rs.)<input type="number" min="0" required value={p.memberForm.monthly_fee} onChange={e => set('monthly_fee', e.target.value)} placeholder="3000"/></label><label>Join date<input type="date" value={p.memberForm.joined_on} onChange={e => set('joined_on', e.target.value)}/></label><label>Status<select value={p.memberForm.status} onChange={e => set('status', e.target.value)}><option>Active</option><option>Inactive</option></select></label></div>
-    <div className="modal-actions"><button type="button" className="secondary-btn" onClick={p.close}>Cancel</button><button className="primary-btn"><Check size={16}/>{p.editing ? 'Save changes' : 'Add member'}</button></div>
-  </form></div>;
-}
-
-function PaymentsView(p) {
-  return <><div className="section-toolbar"><div><h2>Membership payments</h2><p className="muted">Record payments and track monthly revenue.</p></div></div><div className="panel form-panel"><h3>Record a payment</h3><form className="form-grid" onSubmit={p.addPayment}><label>Member<select required value={p.paymentForm.member_id} onChange={e => p.setPaymentForm({ ...p.paymentForm, member_id:e.target.value })}><option value="">Select member</option>{p.members.map(m => <option key={m.id} value={m.id}>{m.full_name}</option>)}</select></label><label>Amount (Rs.)<input type="number" min="1" required value={p.paymentForm.amount} onChange={e => p.setPaymentForm({ ...p.paymentForm, amount:e.target.value })} placeholder="3000"/></label><label>Payment date<input type="date" required value={p.paymentForm.paid_on} onChange={e => p.setPaymentForm({ ...p.paymentForm, paid_on:e.target.value })}/></label><label>For month<input type="month" required value={p.paymentForm.month_for} onChange={e => p.setPaymentForm({ ...p.paymentForm, month_for:e.target.value })}/></label><label className="wide">Note (optional)<input value={p.paymentForm.note} onChange={e => p.setPaymentForm({ ...p.paymentForm, note:e.target.value })} placeholder="Cash, bank transfer…"/></label><div className="wide"><button className="primary-btn"><Plus size={16}/> Save payment</button></div></form></div>
-    <div className="panel"><div className="panel-heading"><h3>Payment history</h3><span className="tag green">{p.payments.length} records</span></div>{p.payments.length ? <div className="table-wrap"><table><thead><tr><th>MEMBER</th><th>FOR MONTH</th><th>PAID ON</th><th>AMOUNT</th><th>NOTE</th></tr></thead><tbody>{p.payments.map(x=><tr key={x.id}><td>{p.memberName(x.member_id)}</td><td>{x.month_for}</td><td>{x.paid_on}</td><td className="amount">{money(x.amount)}</td><td>{x.note || '—'}</td></tr>)}</tbody></table></div> : <Empty icon={Wallet} text="No payments recorded yet."/>}</div></>;
-}
-
-function AttendanceView(p) {
-  const marked = new Set(p.attendance.filter(a => a.attendance_date === today).map(a => a.member_id));
-  return <><div className="section-toolbar"><div><h2>Daily attendance</h2><p className="muted">Check members in for {today}.</p></div><span className="tag green">{marked.size} checked in today</span></div><div className="panel">{p.members.filter(m=>m.status==='Active').length ? <div className="attendance-list">{p.members.filter(m=>m.status==='Active').map(m=><div className="attendance-row" key={m.id}><div className="member-cell"><span className="member-avatar">{m.full_name[0]?.toUpperCase()}</span><div><b>{m.full_name}</b><small>{m.phone || 'No phone added'}</small></div></div>{marked.has(m.id) ? <span className="tag green"><Check size={13}/> Present</span> : <button className="secondary-btn small-btn" onClick={()=>p.markAttendance(m.id)}><Plus size={15}/> Check in</button>}</div>)}</div> : <Empty icon={CalendarCheck} text="Add active members to start taking attendance."/>}</div></>;
-}
-
-function WorkoutsView(p) {
-  return <><div className="section-toolbar"><div><h2>Workout plans</h2><p className="muted">Create and assign training programs.</p></div></div><div className="panel form-panel"><h3>Create a workout plan</h3><form className="form-grid" onSubmit={p.savePlan}><label>Plan title<input required value={p.planForm.title} onChange={e=>p.setPlanForm({...p.planForm,title:e.target.value})} placeholder="e.g. Beginner strength plan"/></label><label>Assign to member<select value={p.planForm.member_id} onChange={e=>p.setPlanForm({...p.planForm,member_id:e.target.value})}><option value="">General plan (not assigned)</option>{p.members.map(m=><option key={m.id} value={m.id}>{m.full_name}</option>)}</select></label><label className="wide">Workout details<textarea required rows="5" value={p.planForm.details} onChange={e=>p.setPlanForm({...p.planForm,details:e.target.value})} placeholder={"Day 1: Chest + Triceps\nBench press – 3 × 10\nPush-ups – 3 × 12"}/></label><div className="wide"><button className="primary-btn"><Plus size={16}/> Create plan</button></div></form></div>
-    <div className="plans-grid">{p.plans.map(plan=><article className="plan-card" key={plan.id}><div className="plan-icon"><ClipboardList/></div><div className="plan-card-top"><span className="tag green">{plan.member_id ? p.memberName(plan.member_id) : 'General plan'}</span><button className="icon-btn danger" onClick={()=>p.deletePlan(plan.id)}><Trash2 size={16}/></button></div><h3>{plan.title}</h3><p>{plan.details}</p><small>Created {new Date(plan.created_at).toLocaleDateString()}</small></article>)}</div>
-    {!p.plans.length && <div className="panel"><Empty icon={Dumbbell} text="No workout plans yet. Create your first plan above."/></div>}
-  </>;
-}
-
-createRoot(document.getElementById('root')).render(<App/>);
+  return <><div className="welcome-row"><div><h2>
