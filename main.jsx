@@ -14,6 +14,11 @@ const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabase
 const today = new Date().toISOString().slice(0, 10);
 const monthNow = today.slice(0, 7);
 const money = n => `Rs. ${Number(n || 0).toLocaleString('en-PK', { maximumFractionDigits: 0 })}`;
+const getWhatsAppReminderUrl = m => {
+  let ph = String(m.phone || '').replace(/\D/g, '');
+  if (ph.startsWith('0')) ph = '92' + ph.slice(1);
+  return `https://wa.me/${ph}?text=${encodeURIComponent(`Assalam-o-Alaikum ${m.full_name}, aapki ${m.membership_type} fee (${money(m.monthly_fee)}) due hai.`)}`;
+};
 
 function App() {
   const [session, setSession] = useState(null);
