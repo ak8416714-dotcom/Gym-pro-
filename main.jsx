@@ -222,7 +222,9 @@ function MembersView(p) {
     
       {getWhatsAppReminderUrl(m) ? <a href={getWhatsAppReminderUrl(m)} target="_blank" rel="noreferrer" className="icon-btn" title="WhatsApp reminder" style={{color:'#22c55e'}}><Phone size={16}/></a> : <button type="button" className="icon-btn" title="No phone number" disabled style={{opacity:0.4,cursor:'not-allowed'}}><Phone size={16}/></button>}<button className="icon-btn" title="Edit" onClick={() => p.openEdit(m)}><Pencil size={16}/></button><button className="icon-btn danger" title="Delete" onClick={() => p.deleteMember(m)}><Trash2 size={16}/></button></div></td></tr>
     
-
+</tbody></table></div></div></>;
+      }
+      
 function MemberModal(p) {
   const set = (key, value) => p.setMemberForm(old => ({ ...old, [key]: value }));
   return <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && p.close()}><form className="modal" onSubmit={p.saveMember}><div className="modal-head"><div><h2>{p.editing ? 'Edit member' : 'Add new member'}</h2><p className="muted small">Enter the member's information below.</p></div><button type="button" className="icon-btn" onClick={p.close}><X/></button></div>
