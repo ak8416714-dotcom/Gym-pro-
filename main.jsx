@@ -16,10 +16,11 @@ const monthNow = today.slice(0, 7);
 const money = n => `Rs. ${Number(n || 0).toLocaleString('en-PK', { maximumFractionDigits: 0 })}`;
 const getWhatsAppReminderUrl = m => {
   let ph = String(m.phone || '').replace(/\D/g, '');
+  if (!ph) return null;
   if (ph.startsWith('0')) ph = '92' + ph.slice(1);
+  else if (!ph.startsWith('92')) ph = '92' + ph;
   return `https://wa.me/${ph}?text=${encodeURIComponent(`Assalam-o-Alaikum ${m.full_name}, aapki ${m.membership_type} fee (${money(m.monthly_fee)}) due hai.`)}`;
 };
-
 function App() {
   const [session, setSession] = useState(null);
   const [authMode, setAuthMode] = useState('login');
@@ -216,9 +217,11 @@ function Empty({ icon: Icon, text }) { return <div className="empty"><Icon size=
 function MembersView(p) {
   return <><div className="section-toolbar"><div><h2>Member directory</h2><p className="muted">Manage your gym's membership records.</p></div><button className="primary-btn" onClick={() => { p.setEditing(null); p.setMemberForm({ full_name:'', phone:'', email:'', membership_type:'Monthly', monthly_fee:'', joined_on:today, status:'Active' }); p.setMemberModal(true); }}><Plus size={17}/> Add member</button></div>
     <div className="panel"><div className="search-wrap"><Search size={17}/><input value={p.search} onChange={e => p.setSearch(e.target.value)} placeholder="Search by name, phone or email…"/></div>
-      {p.filteredMembers.length ? <div className="table-wrap"><table><thead><tr><th>MEMBER</th><th>PHONE</th><th>PLAN</th><th>MONTHLY FEE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{p.filteredMembers.map(m => <tr key={m.id}><td><div className="member-cell"><span className="member-avatar">{m.full_name[0]?.toUpperCase()}</span><b>{m.full_name}</b></div></td><td>{m.phone || '—'}</td><td>{m.membership_type}</td><td className="amount">{money(m.monthly_fee)}</td><td><span className={`tag ${m.status === 'Active' ? 'green' : 'grey'}`}>{m.status}</span></td><td><div className="action-group"><button className="icon-btn" title="Edit" onClick={() => p.openEdit(m)}><Pencil size={16}/></button><button className="icon-btn danger" title="Delete" onClick={() => p.deleteMember(m)}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table></div> : <Empty icon={Users} text="No members found. Add your first gym member."/>}
-    </div></>;
-}
+      {p.filteredMembers.length ? <div className="table-wrap"><table><thead><tr><th>MEMBER</th><th>PHONE</th><th>PLAN</th><th>MONTHLY FEE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{p.filteredMembers.map(m => <tr key={m.id}><td><div className="member-cell"><span className="member-avatar">{m.full_name[0]?.toUpperCase()}</span><b>{m.full_name}</b></div></td><td>{m.phone || '—'}</td><td>{m.membership_type}</td><td className="amount">{money(m.monthly_fee)}</td><td><span className={`tag ${m.status === 'Active' ? 'green' : 'grey'}`}>{m.status}
+  </span></td><td><div className="action-group">
+    
+      {getWhatsAppReminderUrl(m) ? <a href={getWhatsAppReminderUrl(m)} target="_blank" rel="noreferrer" className="icon-btn" title="WhatsApp reminder" style={{color:'#22c55e'}}><Phone size={16}/></a> : <button type="button" className="icon-btn" title="No phone number" disabled style={{opacity:0.4,cursor:'not-allowed'}}><Phone size={16}/></button>}<button className="icon-btn" title="Edit" onClick={() => p.openEdit(m)}><Pencil size={16}/></button><button className="icon-btn danger" title="Delete" onClick={() => p.deleteMember(m)}><Trash2 size={16}/></button></div></td></tr>
+    
 
 function MemberModal(p) {
   const set = (key, value) => p.setMemberForm(old => ({ ...old, [key]: value }));
